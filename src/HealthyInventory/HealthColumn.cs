@@ -276,6 +276,32 @@ namespace HealthyInventory
             if (_current != null) _current.End();
         }
 
+        /// <summary>Plugin unload (hot reload): hand the panel back, then remove everything this
+        /// assembly added to the game's UI, so a reloaded copy starts from the vanilla hierarchy.</summary>
+        internal static void TearDown()
+        {
+            var col = _current;
+            if (col == null) return;
+            col.End();
+            _current = null;
+            RemoveRelay(col._simpleLoot);
+            RemoveRelay(col._complexLoot);
+            // Destroying the host while it still holds the game's health panel would destroy that too.
+            if (col._panel != null && col._panel.transform.IsChildOf(col._host))
+            {
+                Plugin.Log.LogError("The health panel is still inside the health column; leaving the column in place.");
+                return;
+            }
+            Destroy(col.gameObject);
+        }
+
+        private static void RemoveRelay(GameObject go)
+        {
+            if (go == null) return;
+            var relay = go.GetComponent<LootPanelRelay>();
+            if (relay != null) Destroy(relay);
+        }
+
         internal static void MarkRefresh() => _refreshPending = true;
 
         /// <summary>Called from the plugin's LateUpdate. A relay cannot toggle the column itself:

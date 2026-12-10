@@ -14,6 +14,7 @@ HP or what's bleeding.
   shows the game's Health panel. That column is normally empty unless you're looting.
 - **The full picture at a glance:** every body part's HP, bleeds, fractures and other effects,
   plus temperature, blood pressure, toxicity and radiation.
+- **Temperature with the health stats.** In a raid, temperature leaves the gear strip under your gear and shows with the rest of your health stats.
 - **No duplicates.** Overall HP, hydration and energy already show in the gear column's bottom
   strip, so the health column leaves them out.
 - **It's the game's own panel, not a copy.** Numbers, icons, tooltips and drag-and-drop treatment
@@ -36,6 +37,8 @@ Open the in-game configuration manager with **F12**.
 | Setting | Default | What it does |
 | --- | --- | --- |
 | Show health beside gear in raid | On | Turning it off restores the vanilla layout at once. |
+| Health key | H | Only while *Show health beside gear in raid* is off: with your inventory open in a raid, shows your health in place of your gear slots, or your gear slots again. |
+| Health key mode | Toggle | **Toggle:** each press switches, and the inventory opens the same way next time. **Hold:** health shows while you hold the key; let go for your gear slots. |
 | Column background and frame | On | Gives the health column the same background, bottom strip and border as the gear column. |
 | Log layout decisions | On | Writes a short line to `BepInEx/LogOutput.log` on each open, for troubleshooting. |
 
@@ -45,6 +48,7 @@ Open the in-game configuration manager with **F12**.
   with the inventory open.
 - **Scav raids** work the same as PMC raids.
 - **UI Fixes:** tested together, no problems found.
+- **BackpackGunSlot:** its ON PACK slot also shows on the Health tab (it normally disappears there).
 - **Fika** and **CutContent / Re-Classic:** their code doesn't touch anything this mod uses, but
   they haven't been run together yet.
 - **Mods that rebuild the inventory layout:** if the panels aren't where the game normally puts

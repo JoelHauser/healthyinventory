@@ -113,4 +113,42 @@ public class DecisionTests
     {
         Assert.Equal(visible, Rules.ColumnVisible(combined, lootPanelActive));
     }
+    [Fact]
+    public void OwnRaidGearTabIsTheKeysScope()
+    {
+        Assert.True(Rules.OwnRaidGearTab(PersonalInRaid()));
+        var f = PersonalInRaid(); f.ControllerHasLoot = true; Assert.False(Rules.OwnRaidGearTab(f));
+        f = PersonalInRaid(); f.ScreenHasLoot = true; Assert.False(Rules.OwnRaidGearTab(f));
+        f = PersonalInRaid(); f.GearTab = false; Assert.False(Rules.OwnRaidGearTab(f));
+        f = PersonalInRaid(); f.RaidController = false; Assert.False(Rules.OwnRaidGearTab(f));
+        f = PersonalInRaid(); f.InRaidArgument = false; Assert.False(Rules.OwnRaidGearTab(f));
+        f = PersonalInRaid(); f.PanelBelongsToInventoryScreen = false; Assert.False(Rules.OwnRaidGearTab(f));
+    }
+
+    [Theory]
+    //          column  mode            remembered expected
+    [InlineData(false,  KeyMode.Toggle, true,      true)]
+    [InlineData(false,  KeyMode.Toggle, false,     false)]
+    [InlineData(true,   KeyMode.Toggle, true,      false)]   // column on: the key and its memory are off
+    [InlineData(false,  KeyMode.Hold,   true,      false)]   // hold always opens on gear
+    public void OpensWithHealthInPlaceOnlyAsToggleLeftIt(bool column, KeyMode mode, bool remembered, bool expected)
+    {
+        Assert.Equal(expected, Rules.OpenInPlace(column, mode, remembered));
+    }
+
+    [Theory]
+    //          mode            pressed released onHealth holding expected
+    [InlineData(KeyMode.Toggle, true,   false,   false,   false,  KeyAction.ShowHealth)]
+    [InlineData(KeyMode.Toggle, true,   false,   true,    false,  KeyAction.ShowGear)]
+    [InlineData(KeyMode.Toggle, false,  true,    true,    false,  KeyAction.None)]      // release does nothing
+    [InlineData(KeyMode.Hold,   true,   false,   false,   false,  KeyAction.ShowHealth)]
+    [InlineData(KeyMode.Hold,   false,  true,    true,    true,   KeyAction.ShowGear)]  // let go: back to gear
+    [InlineData(KeyMode.Hold,   true,   false,   true,    false,  KeyAction.None)]      // already on Health
+    [InlineData(KeyMode.Hold,   false,  true,    true,    false,  KeyAction.None)]      // the hold did not switch it
+    [InlineData(KeyMode.Hold,   false,  true,    false,   true,   KeyAction.None)]      // clicked Gear while holding
+    [InlineData(KeyMode.Hold,   false,  false,   true,    true,   KeyAction.None)]      // still held
+    public void HealthKey(KeyMode mode, bool pressed, bool released, bool onHealth, bool holding, KeyAction expected)
+    {
+        Assert.Equal(expected, Rules.OnKey(mode, pressed, released, onHealth, holding));
+    }
 }

@@ -38,6 +38,21 @@ namespace HealthyInventory
         HealthTab,
     }
 
+    /// <summary>How the health key behaves.</summary>
+    public enum KeyMode
+    {
+        Toggle,
+        Hold,
+    }
+
+    /// <summary>What a health key event asks for.</summary>
+    public enum KeyAction
+    {
+        None,
+        ShowHealth,
+        ShowGear,
+    }
+
     /// <summary>A rectangle as min/max edges, in one shared space.</summary>
     public struct Box
     {
@@ -82,6 +97,31 @@ namespace HealthyInventory
             if (f.ControllerHasLoot || f.ScreenHasLoot) return Decision.Looting;
             if (!f.GearTab) return Decision.HealthTab;
             return Decision.Combine;
+        }
+
+        /// <summary>The player's own inventory in a raid, not looting, on its Gear tab.</summary>
+        public static bool OwnRaidGearTab(ScreenFacts f) =>
+            f.PanelBelongsToInventoryScreen && f.RaidController && f.InRaidArgument &&
+            !f.ControllerHasLoot && !f.ScreenHasLoot && f.GearTab;
+
+        /// <summary>Whether a fresh Gear tab opens with health in place of the gear slots: only with
+        /// the column off, in Toggle mode, when the key last left it that way.</summary>
+        public static bool OpenInPlace(bool columnEnabled, KeyMode mode, bool remembered) =>
+            !columnEnabled && mode == KeyMode.Toggle && remembered;
+
+        /// <summary>
+        /// The health key, on the own in-raid inventory's Gear tab with the column off. Toggle: each
+        /// press switches between health in place of the gear slots and the gear slots. Hold: a
+        /// press shows health, and its release brings the gear slots back, but only if the press is
+        /// what switched it (<paramref name="holding"/>), so a hold that starts on health leaves it.
+        /// </summary>
+        public static KeyAction OnKey(KeyMode mode, bool pressed, bool released, bool healthShown, bool holding)
+        {
+            if (mode == KeyMode.Toggle)
+                return pressed ? (healthShown ? KeyAction.ShowGear : KeyAction.ShowHealth) : KeyAction.None;
+            if (pressed && !healthShown) return KeyAction.ShowHealth;
+            if (released && holding && healthShown) return KeyAction.ShowGear;
+            return KeyAction.None;
         }
 
         /// <summary>Whether the column should be visible right now. A loot panel appearing while
