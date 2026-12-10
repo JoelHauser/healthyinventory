@@ -247,3 +247,5 @@ BepInEx\plugins\sptushonka\ConfigurationManager\BepInEx.KeyboardShortcut.dll (CS
 warning as in ACCESSGRANTED); field access direct (`__instance._health`), not FieldRef; no
 HotReloadTeardown (no ScriptEngine on IL2CPP). 161 tests pass with SPT5_PATH=H:\SPT5.X.
 
+Installed in H:\SPT5.X on 2026-12-10 (DLL 256186d5 = releases\HealthyInventory-2.1.0-SPT5.0.zip;
+2.0.0 kept in BepInEx\plugin-backups), not yet run with the key. No 5.0 release yet.
