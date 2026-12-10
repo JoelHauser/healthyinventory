@@ -20,8 +20,6 @@ namespace HealthyInventory
     internal sealed partial class HealthColumn
     {
         // Report only: the colour HealthParameterPanel repaints its value with, saved in its Awake.
-        private static readonly AccessTools.FieldRef<HealthParameterPanel, Color> DefaultColor =
-            AccessTools.FieldRefAccess<HealthParameterPanel, Color>("_defaultColor");
 
         private readonly List<CanvasGroup> _hiddenRows = new List<CanvasGroup>(3);
         private RectTransform _swapA1, _swapB1, _swapA2, _swapB2;
@@ -67,7 +65,7 @@ namespace HealthyInventory
             _hiddenRows.Add(g);
         }
 
-        private static RectTransform Rect(Component c) => c != null ? c.transform as RectTransform : null;
+        private static RectTransform Rect(Component c) => c != null ? c.transform?.TryCast<RectTransform>() : null;
 
         private static bool Swap(HealthParameterPanel a, HealthParameterPanel b)
         {
@@ -105,6 +103,6 @@ namespace HealthyInventory
             b.anchoredPosition = aPos; b.sizeDelta = aSize;
         }
 
-        private static float DefaultAlpha(HealthParameterPanel row) => row != null ? DefaultColor(row).a : -1f;
+        private static float DefaultAlpha(HealthParameterPanel row) => row != null ? row._defaultColor.a : -1f;
     }
 }

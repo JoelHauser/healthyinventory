@@ -168,7 +168,8 @@ scripts\run-harness.ps1 -SPTPath <mirror> -Mono C:\HUH\MonoBleedingEdge -Work <e
 ```
 
 PowerShell, not Bash. The harness's "mono install broken / out of sync" lines are noise from
-running outside Unity. Tests need `HI_MANAGED` (pack.ps1 sets it). Prefab reading: UnityPy in a
+running outside Unity. On the spt-5.0 branch the game-shape tests read the interop: set `SPT5_PATH`
+(or `HI_INTEROP` to its `BepInEx\interop`); pack.ps1 doesn't run them. Prefab reading: UnityPy in a
 venv; MonoBehaviour typetrees are stripped, so only names and RectTransforms read; the UI is in
 `level44` + `sharedassets44.assets`, not resources.assets. InventoryScreen's ItemsPanel is
 path_id 22872; 23290 is the Scavenger screen's.

@@ -4,11 +4,15 @@ namespace HealthyInventory.Tests;
 
 /// <summary>
 /// The plugin compiles against the game's types, so typed members are checked by the build. These
-/// tests cover what the compiler cannot: members reached by string (private fields through
-/// AccessTools), the parameter names Harmony binds patch arguments by, and the shape of the
-/// lifecycle the design depends on. They read the SPT-patched Assembly-CSharp as metadata only.
+/// tests cover what the compiler cannot: the parameter names Harmony binds patch arguments by, and
+/// the shape of the lifecycle the design depends on. They read the game's interop assemblies
+/// (SPT 5, EFT 1.3.5 on IL2CPP) as metadata only.
 ///
-/// Set HI_MANAGED to its EscapeFromTarkov_Data\Managed folder; scripts\pack.ps1 does.
+/// In the interop every game field is a property of the same name, interfaces are plain classes
+/// (a type no longer "implements" them in C#), and delegates and tasks are Il2CppSystem types.
+///
+/// Set SPT5_PATH to an SPT 5 install that has been launched once (BepInEx\interop exists), or
+/// HI_INTEROP to its BepInEx\interop folder.
 /// </summary>
 public sealed class GameAssemblyTests : IDisposable
 {
@@ -19,28 +23,36 @@ public sealed class GameAssemblyTests : IDisposable
 
     public GameAssemblyTests()
     {
-        string? managed = Environment.GetEnvironmentVariable("HI_MANAGED");
-        if (string.IsNullOrEmpty(managed) || !File.Exists(Path.Combine(managed, "Assembly-CSharp.dll")))
+        string? interop = Environment.GetEnvironmentVariable("HI_INTEROP");
+        string? spt = Environment.GetEnvironmentVariable("SPT5_PATH");
+        if (string.IsNullOrEmpty(interop) && !string.IsNullOrEmpty(spt)) interop = Path.Combine(spt, "BepInEx", "interop");
+        if (string.IsNullOrEmpty(interop) || !File.Exists(Path.Combine(interop, "Assembly-CSharp.dll")))
             throw new InvalidOperationException(
-                "Set HI_MANAGED to the SPT-patched EscapeFromTarkov_Data\\Managed folder (scripts\\pack.ps1 does this).");
+                "Set SPT5_PATH to an SPT 5 install launched once (it needs BepInEx\\interop), or HI_INTEROP to that folder.");
 
-        var paths = Directory.GetFiles(managed, "*.dll");
-        _mlc = new MetadataLoadContext(new PathAssemblyResolver(paths), "mscorlib");
-        _game = _mlc.LoadFromAssemblyPath(Path.Combine(managed, "Assembly-CSharp.dll"));
+        string root = Path.GetFullPath(Path.Combine(interop, "..", ".."));
+        var paths = Directory.GetFiles(interop, "*.dll")
+            .Concat(Directory.GetFiles(Path.Combine(root, "BepInEx", "core"), "*.dll"))
+            .Concat(Directory.GetFiles(Path.GetDirectoryName(typeof(object).Assembly.Location)!, "*.dll"))
+            .GroupBy(Path.GetFileName).Select(g => g.First());
+        _mlc = new MetadataLoadContext(new PathAssemblyResolver(paths), "System.Private.CoreLib");
+        _game = _mlc.LoadFromAssemblyPath(Path.Combine(interop, "Assembly-CSharp.dll"));
     }
 
     public void Dispose() => _mlc.Dispose();
 
     private Type T(string name) => _game.GetType(name, throwOnError: true)!;
 
-    private FieldInfo Field(string type, string name) =>
-        T(type).GetField(name, All) ?? throw new Xunit.Sdk.XunitException($"{type}.{name} not found");
+    /// <summary>A game field's type: in the interop the field is a property of the same name.</summary>
+    private Type FieldType(string type, string name) =>
+        T(type).GetField(name, All)?.FieldType
+        ?? T(type).GetProperty(name, All)?.PropertyType
+        ?? throw new Xunit.Sdk.XunitException($"{type}.{name} not found");
 
     [Fact]
-    public void TheAssemblyIsThePatchedOne()
+    public void TheAssemblyIsTheInteropOne()
     {
-        // The unpatched assembly is 15,994,432 bytes, the patched one 16,233,472 (EFT 0.16.9.40743).
-        // The patched one has these BSG names readable; a wrong file fails here first.
+        // The interop assembly keeps BSG's names; a wrong file fails here first.
         Assert.NotNull(_game.GetType("EFT.UI.ItemsPanel"));
         Assert.NotNull(_game.GetType("EFT.UI.Health.InventoryScreenHealthPanel"));
     }
@@ -61,9 +73,9 @@ public sealed class GameAssemblyTests : IDisposable
     [InlineData("EFT.UI.Health.HealthParametersPanel", "_poisoning", "EFT.UI.Health.HealthParameterPanel")]
     [InlineData("EFT.UI.Health.HealthParametersPanel", "_radiation", "EFT.UI.Health.HealthParameterPanel")]
     [InlineData("EFT.UI.Health.HealthParametersPanel", "_bloodPressure", "EFT.UI.Health.HealthParameterPanel")]
-    public void PrivateFieldsReachedByNameExistWithTheirTypes(string type, string field, string fieldType)
+    public void GameFieldsTheModReadsExistWithTheirTypes(string type, string field, string fieldType)
     {
-        Assert.Equal(fieldType, Field(type, field).FieldType.FullName);
+        Assert.Equal(fieldType, FieldType(type, field).FullName);
     }
 
     [Fact]
@@ -89,7 +101,7 @@ public sealed class GameAssemblyTests : IDisposable
         Assert.Single(m);
         var p = m[0].GetParameters();
         Assert.Contains(p, x => x.Name == "inRaid" && x.ParameterType.FullName == "System.Boolean");
-        Assert.Equal("System.Threading.Tasks.Task", m[0].ReturnType.FullName);
+        Assert.Equal("Il2CppSystem.Threading.Tasks.Task", m[0].ReturnType.FullName);
     }
 
     [Fact]
@@ -114,18 +126,20 @@ public sealed class GameAssemblyTests : IDisposable
     [InlineData("_equipmentPanel", "EFT.UI.EquipmentTab")]
     public void ItemsPanelHoldsBothColumnsContents(string field, string type)
     {
-        Assert.Equal(type, Field("EFT.UI.ItemsPanel", field).FieldType.FullName);
+        Assert.Equal(type, FieldType("EFT.UI.ItemsPanel", field).FullName);
     }
 
     [Fact]
     public void TreatmentGoesThroughTheHealthControllersOwnChecks()
     {
-        // HealthBarButton is the drop target on each body part; it must still be the game's
-        // drop handler for the reused panel to keep medical drag-and-drop.
+        // HealthBarButton is the drop target on each body part; it must still be the game's drop
+        // handler for the reused panel to keep medical drag-and-drop. Interop interfaces are classes,
+        // so the handler shows as its OnDrop method rather than as an implemented interface.
         var b = T("EFT.UI.Health.HealthBarButton");
-        Assert.Contains(b.GetInterfaces(), i => i.FullName == "UnityEngine.EventSystems.IDropHandler");
+        Assert.Contains(b.GetMethods(BindingFlags.Instance | BindingFlags.Public), m =>
+            m.Name == "OnDrop" && m.GetParameters().Length == 1 && m.GetParameters()[0].ParameterType.FullName == "UnityEngine.EventSystems.PointerEventData");
         var ihc = T("EFT.HealthSystem.IHealthController");
-        var all = ihc.GetMethods().Concat(ihc.GetInterfaces().SelectMany(i => i.GetMethods())).Select(m => m.Name).ToHashSet();
+        var all = ihc.GetMethods().Select(m => m.Name).ToHashSet();
         Assert.Contains("CanApplyItem", all);
         Assert.Contains("ApplyItem", all);
     }
@@ -133,7 +147,9 @@ public sealed class GameAssemblyTests : IDisposable
     [Fact]
     public void UIElementLetsAnyoneAddADisposable()
     {
-        var m = T("EFT.UI.UIElement").GetMethod("AddDisposable", BindingFlags.Instance | BindingFlags.Public, new[] { _mlc.CoreAssembly!.GetType("System.Action")! });
-        Assert.NotNull(m);
+        var m = T("EFT.UI.UIElement").GetMethods(BindingFlags.Instance | BindingFlags.Public)
+            .Where(x => x.Name == "AddDisposable" && x.GetParameters().Length == 1)
+            .Select(x => x.GetParameters()[0].ParameterType.FullName);
+        Assert.Contains("Il2CppSystem.Action", m);
     }
 }

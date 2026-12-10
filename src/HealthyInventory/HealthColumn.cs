@@ -21,9 +21,12 @@ namespace HealthyInventory
     /// </summary>
     internal sealed partial class HealthColumn : MonoBehaviour
     {
+        public HealthColumn(System.IntPtr pointer) : base(pointer) { }
+
         private const string HostName = "HealthyInventory Health Column";
 
-        private static readonly Vector3[] Corners = new Vector3[4];
+        // IL2CPP array: the game fills it in place; a C# array would be copied and stay empty.
+        private static readonly Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<Vector3> Corners = new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<Vector3>(4);
 
         private static HealthColumn _current;
         private static bool _refreshPending;
@@ -60,30 +63,30 @@ namespace HealthyInventory
             if (_current != null && _current._items == items) return _current;
             if (_current != null) _current.End();   // a different ItemsPanel: should not happen
 
-            var stash = items._simpleStashPanel != null ? items._simpleStashPanel.transform.parent as RectTransform : null;
+            var stash = items._simpleStashPanel != null ? items._simpleStashPanel.transform.parent?.TryCast<RectTransform>() : null;
             var panel = items._healthPanel;
-            var leftPanel = panel != null ? panel.transform.parent as RectTransform : null;
+            var leftPanel = panel != null ? panel.transform.parent?.TryCast<RectTransform>() : null;
             if (stash == null || panel == null || leftPanel == null)
             {
-                Plugin.Log.LogWarning("Inventory layout is not the expected one (no Stash Panel or Health Panel); leaving it vanilla.");
+                Plugin.Logger.LogWarning("Inventory layout is not the expected one (no Stash Panel or Health Panel); leaving it vanilla.");
                 return null;
             }
             if (items._complexStashPanel != null && items._complexStashPanel.transform.parent != stash)
             {
-                Plugin.Log.LogWarning("The loot panels have been moved apart by something else; leaving the inventory vanilla.");
+                Plugin.Logger.LogWarning("The loot panels have been moved apart by something else; leaving the inventory vanilla.");
                 return null;
             }
 
-            var go = new GameObject(HostName, typeof(RectTransform));
+            var go = Il2CppCompat.NewRect(HostName);
             go.SetActive(false);
-            var host = (RectTransform)go.transform;
+            var host = go.transform.Cast<RectTransform>();
             host.SetParent(stash, false);
-            host.anchorMin = Vector2.zero;
-            host.anchorMax = Vector2.one;
-            host.pivot = new Vector2(0.5f, 0.5f);
-            host.offsetMin = Vector2.zero;
-            host.offsetMax = Vector2.zero;
-            host.localScale = Vector3.one;
+            host.anchorMin = UMath.Vector2Zero;
+            host.anchorMax = UMath.Vector2One;
+            host.pivot = new Vector2 { x = 0.5f, y = 0.5f };
+            host.offsetMin = UMath.Vector2Zero;
+            host.offsetMax = UMath.Vector2Zero;
+            host.localScale = UMath.Vector3One;
 
             var col = go.AddComponent<HealthColumn>();
             col._items = items;
@@ -91,7 +94,7 @@ namespace HealthyInventory
             col._stash = stash;
             col._panel = panel;
             col._leftPanel = leftPanel;
-            col._leftSide = leftPanel.parent as RectTransform;
+            col._leftSide = leftPanel.parent?.TryCast<RectTransform>();
             col._simpleLoot = items._simpleStashPanel.gameObject;
             col._complexLoot = items._complexStashPanel != null ? items._complexStashPanel.gameObject : null;
             col.Build();
@@ -103,12 +106,12 @@ namespace HealthyInventory
         private void Build()
         {
             // The scaled box the panel is laid out in, at the size of the column it was designed for.
-            var fitGo = new GameObject("Fit", typeof(RectTransform));
-            _fit = (RectTransform)fitGo.transform;
+            var fitGo = Il2CppCompat.NewRect("Fit");
+            _fit = fitGo.transform.Cast<RectTransform>();
             _fit.SetParent(_host, false);
-            _fit.anchorMin = _fit.anchorMax = new Vector2(0.5f, 1f);
-            _fit.pivot = new Vector2(0.5f, 1f);
-            _fit.anchoredPosition = Vector2.zero;
+            _fit.anchorMin = _fit.anchorMax = new Vector2 { x = 0.5f, y = 1f };
+            _fit.pivot = new Vector2 { x = 0.5f, y = 1f };
+            _fit.anchoredPosition = UMath.Vector2Zero;
 
             // Left Panel's own background, copied: the vanilla Health tab draws over it.
             var srcBg = _leftPanel.GetComponent<Image>();
@@ -143,11 +146,11 @@ namespace HealthyInventory
                 _border.name = "Border";
                 var le = _border.GetComponent<LayoutElement>();
                 if (le != null) le.ignoreLayout = true;
-                var brt = (RectTransform)_border.transform;
-                brt.anchorMin = Vector2.zero;
-                brt.anchorMax = Vector2.one;
-                brt.offsetMin = Vector2.zero;
-                brt.offsetMax = Vector2.zero;
+                var brt = _border.transform.Cast<RectTransform>();
+                brt.anchorMin = UMath.Vector2Zero;
+                brt.anchorMax = UMath.Vector2One;
+                brt.offsetMin = UMath.Vector2Zero;
+                brt.offsetMax = UMath.Vector2Zero;
                 brt.SetAsLastSibling();
                 NoRaycasts(_border);
             }
@@ -157,7 +160,7 @@ namespace HealthyInventory
             AddRelay(_complexLoot);
             ApplyDecorations();
 
-            Plugin.Log.LogInfo($"Health column built (background {(srcBg != null ? "copied" : "missing")}, " +
+            Plugin.Logger.LogInfo($"Health column built (background {(srcBg != null ? "copied" : "missing")}, " +
                                $"bottom bar {(bar != null ? "copied" : "missing")}, border {(border != null ? "copied" : "missing")}).");
         }
 
@@ -191,7 +194,7 @@ namespace HealthyInventory
         {
             if (_combined) End();
 
-            var t = (RectTransform)_panel.transform;
+            var t = _panel.transform.Cast<RectTransform>();
             _origParent = t.parent;
             _origSibling = t.GetSiblingIndex();
             _oAnchorMin = t.anchorMin; _oAnchorMax = t.anchorMax; _oPivot = t.pivot;
@@ -203,8 +206,8 @@ namespace HealthyInventory
 
             t.SetParent(_fit, false);
             t.SetSiblingIndex(0);   // under the bottom bar, as in Left Panel
-            t.anchorMin = Vector2.zero; t.anchorMax = Vector2.one; t.pivot = new Vector2(0.5f, 0.5f);
-            t.offsetMin = Vector2.zero; t.offsetMax = Vector2.zero; t.localScale = Vector3.one;
+            t.anchorMin = UMath.Vector2Zero; t.anchorMax = UMath.Vector2One; t.pivot = new Vector2 { x = 0.5f, y = 0.5f };
+            t.offsetMin = UMath.Vector2Zero; t.offsetMax = UMath.Vector2Zero; t.localScale = UMath.Vector3One;
 
             Relayout();
             // Visible before Show. The game's Show assumes the panel is in an active hierarchy, so
@@ -215,13 +218,13 @@ namespace HealthyInventory
             // Health tab included. Refresh below hides the column again if a loot panel is up.
             if (!gameObject.activeSelf) gameObject.SetActive(true);
             if (!_panel.gameObject.activeInHierarchy)
-                Plugin.Log.LogWarning("The health column's parent is not active; the health panel may show incomplete.");
+                Plugin.Logger.LogWarning("The health column's parent is not active; the health panel may show incomplete.");
             _panel.Show(health, inventory, skills);
             AdjustParameters();
             Refresh();
 
             if (Plugin.VerboseLog.Value)
-                Plugin.Log.LogInfo($"Combined layout on: health column {_hostSize.x:0}x{_hostSize.y:0}, panel {_design.x:0}x{_design.y:0} at scale {_scale:0.###}. " +
+                Plugin.Logger.LogInfo($"Combined layout on: health column {_hostSize.x:0}x{_hostSize.y:0}, panel {_design.x:0}x{_design.y:0} at scale {_scale:0.###}. " +
                                    $"Opens {Begins}, closes {Ends}. {Diagnostics.HandlerSummary(health)}");
             if (!_reportedThisSession) ScheduleReport("first combined open this session");
         }
@@ -238,7 +241,7 @@ namespace HealthyInventory
             }
             catch (Exception e)
             {
-                Plugin.Log.LogError($"Closing the borrowed health panel failed: {e}");
+                Plugin.Logger.LogError($"Closing the borrowed health panel failed: {e}");
             }
             try
             {
@@ -246,10 +249,10 @@ namespace HealthyInventory
             }
             catch (Exception e)
             {
-                Plugin.Log.LogError($"Restoring the health panel's parameters strip failed: {e}");
+                Plugin.Logger.LogError($"Restoring the health panel's parameters strip failed: {e}");
             }
 
-            var t = (RectTransform)_panel.transform;
+            var t = _panel.transform.Cast<RectTransform>();
             if (_origParent != null)
             {
                 t.SetParent(_origParent, false);
@@ -263,7 +266,7 @@ namespace HealthyInventory
             if (gameObject.activeSelf) gameObject.SetActive(false);
 
             if (Plugin.VerboseLog.Value)
-                Plugin.Log.LogInfo($"Combined layout off; health panel returned to {(t.parent != null ? t.parent.name : "nothing")}. Opens {Begins}, closes {Ends}.");
+                Plugin.Logger.LogInfo($"Combined layout off; health panel returned to {(t.parent != null ? t.parent.name : "nothing")}. Opens {Begins}, closes {Ends}.");
         }
 
         internal static void EndFor(ItemsPanel items)
@@ -296,7 +299,7 @@ namespace HealthyInventory
             {
                 gameObject.SetActive(visible);
                 if (_combined && loot && Plugin.VerboseLog.Value)
-                    Plugin.Log.LogInfo("A loot panel opened under the combined layout; health column hidden.");
+                    Plugin.Logger.LogInfo("A loot panel opened under the combined layout; health column hidden.");
             }
         }
 
@@ -305,14 +308,14 @@ namespace HealthyInventory
         private void LateUpdate()
         {
             if (!_combined) return;
-            Vector2 s = _stash.rect.size;
-            Vector2 l = _leftSide != null ? _leftSide.rect.size : Vector2.zero;
-            Vector2 p = _leftPanel.rect.size;
-            if (s != _lastStash || l != _lastLeftSide || p != _lastLeftPanel)
+            Vector2 s = UMath.Size(_stash.rect);
+            Vector2 l = _leftSide != null ? UMath.Size(_leftSide.rect) : UMath.Vector2Zero;
+            Vector2 p = UMath.Size(_leftPanel.rect);
+            if (UMath.Neq(s, _lastStash) || UMath.Neq(l, _lastLeftSide) || UMath.Neq(p, _lastLeftPanel))
             {
                 Relayout();
                 if (Plugin.VerboseLog.Value)
-                    Plugin.Log.LogInfo($"Layout changed; health column now {_hostSize.x:0}x{_hostSize.y:0}, scale {_scale:0.###}.");
+                    Plugin.Logger.LogInfo($"Layout changed; health column now {_hostSize.x:0}x{_hostSize.y:0}, scale {_scale:0.###}.");
                 ScheduleReport("size changed");
             }
             PumpReport();   // one int compare unless a report is due
@@ -321,11 +324,11 @@ namespace HealthyInventory
         private void Relayout()
         {
             Rect sr = _stash.rect;
-            _lastStash = sr.size;
-            _lastLeftSide = _leftSide != null ? _leftSide.rect.size : Vector2.zero;
-            _lastLeftPanel = _leftPanel.rect.size;
+            _lastStash = UMath.Size(sr);
+            _lastLeftSide = _leftSide != null ? UMath.Size(_leftSide.rect) : UMath.Vector2Zero;
+            _lastLeftPanel = UMath.Size(_leftPanel.rect);
 
-            var stash = new Box(sr.xMin, sr.yMin, sr.xMax, sr.yMax);
+            var stash = new Box(UMath.XMin(sr), UMath.YMin(sr), UMath.XMax(sr), UMath.YMax(sr));
             bool known = _leftSide != null && _leftSide.gameObject.activeInHierarchy;
             Box left = default;
             if (known)
@@ -337,21 +340,21 @@ namespace HealthyInventory
             }
 
             Offsets o = Rules.ColumnOffsets(stash, left, known);
-            _host.offsetMin = new Vector2(o.Left, o.Bottom);
-            _host.offsetMax = new Vector2(o.Right, o.Top);
+            _host.offsetMin = new Vector2 { x = o.Left, y = o.Bottom };
+            _host.offsetMax = new Vector2 { x = o.Right, y = o.Top };
 
             float hostW = stash.Width - o.Left + o.Right;
             float hostH = stash.Height - o.Bottom + o.Top;
             Rules.PanelLayoutSize(hostW, hostH, _lastLeftPanel.x, _lastLeftPanel.y, out float dw, out float dh);
-            var design = new Vector2(dw, dh);
+            var design = new Vector2 { x = dw, y = dh };
             const float k = 1f;
 
             _fit.sizeDelta = design;
-            _fit.localScale = Vector3.one;
+            _fit.localScale = UMath.Vector3One;
 
             _scale = k;
             _design = design;
-            _hostSize = new Vector2(hostW, hostH);
+            _hostSize = new Vector2 { x = hostW, y = hostH };
         }
 
         private void OnDestroy()
@@ -363,6 +366,8 @@ namespace HealthyInventory
     /// <summary>Sits on the vanilla loot panels and reports when one opens or closes.</summary>
     internal sealed class LootPanelRelay : MonoBehaviour
     {
+        public LootPanelRelay(System.IntPtr pointer) : base(pointer) { }
+
         private void OnEnable() => HealthColumn.MarkRefresh();
         private void OnDisable() => HealthColumn.MarkRefresh();
     }

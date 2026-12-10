@@ -28,19 +28,9 @@ namespace HealthyInventory
         private static bool _brokenThisSession;
 
         // Private in the game. Resolved once; a missing name fails Apply, not a frame.
-        private static AccessTools.FieldRef<ItemsPanel, ItemsPanel.EItemsTab> _currentTab;
-        private static AccessTools.FieldRef<ItemsPanel, IHealthController> _health;
-        private static AccessTools.FieldRef<ItemsPanel, Inventory> _inventory;
-        private static AccessTools.FieldRef<ItemsPanel, SkillManager> _skills;
-        private static AccessTools.FieldRef<InventoryScreen, CompoundItem> _screenLoot;
 
         internal static void Apply(Harmony harmony)
         {
-            _currentTab = AccessTools.FieldRefAccess<ItemsPanel, ItemsPanel.EItemsTab>("_currentTab");
-            _health = AccessTools.FieldRefAccess<ItemsPanel, IHealthController>("_health");
-            _inventory = AccessTools.FieldRefAccess<ItemsPanel, Inventory>("_inventory");
-            _skills = AccessTools.FieldRefAccess<ItemsPanel, SkillManager>("_skills");
-            _screenLoot = AccessTools.FieldRefAccess<InventoryScreen, CompoundItem>("_lootItem");
 
             MethodInfo show = Require(AccessTools.DeclaredMethod(typeof(InventoryScreen), nameof(InventoryScreen.Show),
                 new[] { typeof(InventoryScreen.InventoryScreenController) }), "InventoryScreen.Show(controller)");
@@ -83,7 +73,7 @@ namespace HealthyInventory
             }
             catch (Exception e)
             {
-                Plugin.Log.LogError($"Restoring the health panel failed: {e}");
+                Plugin.Logger.LogError($"Restoring the health panel failed: {e}");
             }
         }
 
@@ -95,24 +85,24 @@ namespace HealthyInventory
                 var facts = new ScreenFacts
                 {
                     PanelBelongsToInventoryScreen = _screen != null && _screen._itemsPanel == __instance,
-                    RaidController = _controller is InventoryScreen.RaidInventoryScreenController,
+                    RaidController = _controller?.TryCast<InventoryScreen.RaidInventoryScreenController>() != null,
                     ControllerHasLoot = _controller != null && _controller.LootItem != null,
-                    ScreenHasLoot = _screen != null && _screenLoot(_screen) != null,
-                    GearTab = _currentTab(__instance) == ItemsPanel.EItemsTab.Gear,
+                    ScreenHasLoot = _screen != null && _screen._lootItem != null,
+                    GearTab = __instance._currentTab == ItemsPanel.EItemsTab.Gear,
                     InRaidArgument = inRaid,
                 };
                 Decision d = Rules.Decide(Plugin.Enabled.Value, facts);
 
                 if (Plugin.VerboseLog.Value && facts.PanelBelongsToInventoryScreen)
-                    Plugin.Log.LogInfo($"Inventory panel shown ({_controller?.GetType().Name ?? "no controller"}, " +
-                                       $"{_currentTab(__instance)} tab): {Describe(d)}");
+                    Plugin.Logger.LogInfo($"Inventory panel shown ({_controller?.GetType().Name ?? "no controller"}, " +
+                                       $"{__instance._currentTab} tab): {Describe(d)}");
 
                 if (d != Decision.Combine) return;
 
                 HealthColumn column = HealthColumn.For(__instance);
                 if (column == null) return;
 
-                column.Begin(_health(__instance), _inventory(__instance), _skills(__instance));
+                column.Begin(__instance._health, __instance._inventory, __instance._skills);
                 // Tied to ItemsPanel's own disposables: runs on Close (Tab, Esc, death, raid end,
                 // tab switch) and at the top of the next Show.
                 __instance.AddDisposable(column.End);
@@ -120,7 +110,7 @@ namespace HealthyInventory
             catch (Exception e)
             {
                 _brokenThisSession = true;
-                Plugin.Log.LogError($"Combined layout failed and is off until restart; the inventory stays vanilla. {e}");
+                Plugin.Logger.LogError($"Combined layout failed and is off until restart; the inventory stays vanilla. {e}");
                 try { HealthColumn.EndFor(__instance); } catch { /* already logged */ }
             }
         }

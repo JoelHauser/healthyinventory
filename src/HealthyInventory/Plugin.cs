@@ -1,5 +1,7 @@
 using System;
 using BepInEx;
+using SPTushonka.Reflection.Il2Cpp;
+using BepInEx.Unity.IL2CPP;
 using BepInEx.Configuration;
 using BepInEx.Logging;
 using HarmonyLib;
@@ -7,26 +9,33 @@ using HarmonyLib;
 namespace HealthyInventory
 {
     [BepInPlugin(PluginGuid, PluginName, PluginVersion)]
-    public class Plugin : BaseUnityPlugin
+    public class Plugin : BasePlugin
     {
+        /// <summary>Set when the plugin could not start: its runner then does nothing.</summary>
+        internal static bool Disabled;
+
         public const string PluginGuid = "com.mybutthasarash.healthyinventory";
         public const string PluginName = "Healthy Inventory";
 
         // Must match the csproj <Version>; scripts\pack.ps1 refuses to pack if they differ.
-        public const string PluginVersion = "1.0.0";
+        public const string PluginVersion = "2.0.0";
 
-        internal static ManualLogSource Log;
+        internal static ManualLogSource Logger;
         internal static ConfigEntry<bool> Enabled;
         internal static ConfigEntry<bool> ColumnFrame;
         internal static ConfigEntry<bool> VerboseLog;
 
         private Harmony _harmony;
-        private bool _active;
+        private static bool _active;
 
-        private void Awake()
+        public override void Load()
         {
-            Log = Logger;
+            Logger = Log;
 
+
+            // IL2CPP: BasePlugin is not a MonoBehaviour, so Unity callbacks run on an injected component.
+            Il2CppInjection.RegisterAll(typeof(Plugin).Assembly, Log);
+            AddComponent<PluginRunner>();
             Enabled = Config.Bind("1. General", "Show health beside gear in raid", true,
                 "When you open your own inventory in a raid (not while looting), show the Health panel in the right-hand column. " +
                 "Turning it off restores the vanilla layout at once; turning it on applies the next time the inventory opens.");
@@ -44,18 +53,30 @@ namespace HealthyInventory
             {
                 InventoryPatches.Apply(_harmony);
                 _active = true;
-                Log.LogInfo($"{PluginName} {PluginVersion} loaded.");
+                Logger.LogInfo($"{PluginName} {PluginVersion} loaded.");
             }
             catch (Exception e)
             {
                 _harmony.UnpatchSelf();
-                Log.LogError($"{PluginName} {PluginVersion} could not hook the inventory screen and is off; the game is unchanged. {e}");
+                Logger.LogError($"{PluginName} {PluginVersion} could not hook the inventory screen and is off; the game is unchanged. {e}");
             }
         }
 
-        private void LateUpdate()
+        internal static void PluginLateUpdate()
         {
             if (_active) HealthColumn.PumpRefresh();   // one bool check unless a loot panel just toggled
+        }
+    }
+
+    /// <summary>Runs the plugin's Unity callbacks (BasePlugin itself is not a MonoBehaviour on IL2CPP).</summary>
+    public class PluginRunner : UnityEngine.MonoBehaviour
+    {
+        public PluginRunner(System.IntPtr pointer) : base(pointer) { }
+
+        private void LateUpdate()
+        {
+            if (Plugin.Disabled) return;
+            Plugin.PluginLateUpdate();
         }
     }
 }

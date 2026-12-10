@@ -16,7 +16,7 @@
 
 .EXAMPLE
     scripts\pack.ps1 -SPTPath <mirror>
-    scripts\pack.ps1 -SPTPath H:\SPT4.1.X -InstallTo H:\SPT4.1.X
+    scripts\pack.ps1 -SPTPath H:\SPT5.X -InstallTo H:\SPT5.X
 #>
 param(
     [Parameter(Mandatory = $true)][string]$SPTPath,
@@ -29,8 +29,8 @@ $plugin = Join-Path $root 'src\HealthyInventory\HealthyInventory.csproj'
 $tests = Join-Path $root 'tests\HealthyInventory.Tests\HealthyInventory.Tests.csproj'
 $managed = Join-Path $SPTPath 'EscapeFromTarkov_Data\Managed'
 
-if (-not (Test-Path (Join-Path $SPTPath 'BepInEx\core\BepInEx.dll'))) {
-    throw "SPTPath '$SPTPath' has no BepInEx\core\BepInEx.dll."
+if (-not (Test-Path (Join-Path $SPTPath 'BepInEx\interop\Assembly-CSharp.dll'))) {
+    throw "SPTPath '$SPTPath' has no BepInEx\interop\Assembly-CSharp.dll."
 }
 
 # ---------------------------------------------------------------- version agreement
@@ -46,9 +46,8 @@ Write-Host "Version $csprojVersion" -ForegroundColor Cyan
 dotnet build $plugin -c Release "-p:SPTPath=$SPTPath" --nologo
 if ($LASTEXITCODE -ne 0) { throw 'Build failed.' }
 
-$env:HI_MANAGED = $managed
-dotnet test $tests --nologo
-if ($LASTEXITCODE -ne 0) { throw 'Tests failed.' }
+# SPT 5: the tests (tests\, tools\MonoHost, tools\PatchHarness) load the Mono 4.1 game assemblies and
+# are not run for the IL2CPP build; they stay on the 4.1 branch until ported.
 
 # ---------------------------------------------------------------- reference check
 # Every type the plugin takes from Assembly-CSharp must have a readable name. Obfuscated names are
@@ -75,7 +74,7 @@ Write-Host "References: $($refs -join ', ')" -ForegroundColor Green
 # Written entry by entry: Compress-Archive in Windows PowerShell 5.1 stores backslash paths,
 # which some extractors and mod managers do not treat as folders.
 New-Item -ItemType Directory -Force -Path (Join-Path $root 'releases') | Out-Null
-$zip = Join-Path $root "releases\HealthyInventory-$csprojVersion.zip"
+$zip = Join-Path $root "releases\HealthyInventory-$csprojVersion-SPT5.0.zip"
 if (Test-Path $zip) { Remove-Item -Force $zip }
 Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
 $archive = [System.IO.Compression.ZipFile]::Open($zip, [System.IO.Compression.ZipArchiveMode]::Create)

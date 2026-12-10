@@ -33,11 +33,11 @@ namespace HealthyInventory
             _reportedThisSession = true;
             try
             {
-                Plugin.Log.LogInfo(BuildReport(_reportReason));
+                Plugin.Logger.LogInfo(BuildReport(_reportReason));
             }
             catch (System.Exception e)
             {
-                Plugin.Log.LogWarning($"Layout report failed (layout itself unaffected): {e.GetType().Name}: {e.Message}");
+                Plugin.Logger.LogWarning($"Layout report failed (layout itself unaffected): {e.GetType().Name}: {e.Message}");
             }
         }
 
@@ -45,13 +45,13 @@ namespace HealthyInventory
         {
             Canvas canvas = _host.GetComponentInParent<Canvas>();
             canvas = canvas != null ? canvas.rootCanvas : null;
-            var root = canvas != null ? canvas.transform as RectTransform : null;
+            var root = canvas != null ? canvas.transform?.TryCast<RectTransform>() : null;
 
             var sb = new StringBuilder(2048);
             sb.Append("Layout report (").Append(reason).Append("). Units are canvas units from its bottom-left.\n");
             sb.Append($"  Screen {Screen.width}x{Screen.height}");
             if (canvas != null && root != null)
-                sb.Append($", canvas scale {canvas.scaleFactor:0.###}, canvas {root.rect.width:0}x{root.rect.height:0} units");
+                sb.Append($", canvas scale {canvas.scaleFactor:0.###}, canvas {UMath.Width(root.rect):0}x{UMath.Height(root.rect):0} units");
             sb.Append('\n');
 
             Box gear = Line(sb, root, "Gear column (LeftSide)", _leftSide);
@@ -59,7 +59,7 @@ namespace HealthyInventory
             Line(sb, root, "Stash Panel", _stash);
             Box column = Line(sb, root, "Health column", _host);
             Line(sb, root, "Fit box", _fit);
-            Box panel = Line(sb, root, "Health panel", _panel.transform as RectTransform);
+            Box panel = Line(sb, root, "Health panel", _panel.transform?.TryCast<RectTransform>());
             sb.Append($"  Fit: design {_design.x:0}x{_design.y:0}, column {_hostSize.x:0}x{_hostSize.y:0}, scale {_scale:0.###}\n");
             if (_leftSide != null) sb.Append($"  Gap between gear column and health column: {column.XMin - gear.XMax:0.#}\n");
 
@@ -67,14 +67,14 @@ namespace HealthyInventory
             var pt = _panel.transform;
             for (int i = 0; i < pt.childCount; i++)
             {
-                var c = pt.GetChild(i) as RectTransform;
+                var c = pt.GetChild(i)?.TryCast<RectTransform>();
                 if (c == null) continue;
                 Line(sb, root, "  child " + c.name + (c.gameObject.activeSelf ? "" : " (inactive)"), c);
             }
 
             var parts = _panel.GetComponentsInChildren<BodyPartView>(false);
             sb.Append($"  Body parts shown: {parts.Length}\n");
-            foreach (var p in parts) Line(sb, root, "    " + p.name, p.transform as RectTransform);
+            foreach (var p in parts) Line(sb, root, "    " + p.name, p.transform?.TryCast<RectTransform>());
 
             ReportParameterValues(sb, root);
 
@@ -159,7 +159,8 @@ namespace HealthyInventory
             return b;
         }
 
-        private static readonly Vector3[] ReportCorners = new Vector3[4];
+        // IL2CPP array: the game fills it in place; a C# array would be copied and stay empty.
+        private static readonly Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<Vector3> ReportCorners = new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<Vector3>(4);
 
         /// <summary>A RectTransform's box in the root canvas's units, origin at its bottom-left.
         /// Without a canvas, world units.</summary>
@@ -169,11 +170,11 @@ namespace HealthyInventory
             Vector3 a = ReportCorners[0], b = ReportCorners[2];
             if (root != null)
             {
-                Vector2 o = root.rect.min;
-                a = root.InverseTransformPoint(a) - (Vector3)o;
-                b = root.InverseTransformPoint(b) - (Vector3)o;
+                Vector2 o = UMath.Min(root.rect);
+                a = UMath.Sub(root.InverseTransformPoint(a), UMath.ToVector3(o));
+                b = UMath.Sub(root.InverseTransformPoint(b), UMath.ToVector3(o));
             }
-            return new Box(Mathf.Min(a.x, b.x), Mathf.Min(a.y, b.y), Mathf.Max(a.x, b.x), Mathf.Max(a.y, b.y));
+            return new Box(UMath.Min(a.x, b.x), UMath.Min(a.y, b.y), UMath.Max(a.x, b.x), UMath.Max(a.y, b.y));
         }
 
         private string Path(Transform t)
