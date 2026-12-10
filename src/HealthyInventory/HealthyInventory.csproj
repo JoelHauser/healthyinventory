@@ -11,7 +11,7 @@
     <Nullable>disable</Nullable>
     <AssemblyName>HealthyInventory</AssemblyName>
     <RootNamespace>HealthyInventory</RootNamespace>
-    <Version>2.0.0</Version>
+    <Version>2.1.0</Version>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
@@ -38,6 +38,7 @@
     <Reference Include="$(SPTBepInExPath)\core\0Harmony.dll" Private="false" />
     <Reference Include="$(SPTBepInExPath)\plugins\sptushonka\SPTushonka.Common.dll" Private="false" />
     <Reference Include="$(SPTBepInExPath)\plugins\sptushonka\SPTushonka.Reflection.dll" Private="false" />
+    <Reference Include="$(SPTBepInExPath)\plugins\sptushonka\ConfigurationManager\BepInEx.KeyboardShortcut.dll" Private="false" />
     <Reference Include="$(SPTBepInExPath)\interop\*.dll" Private="false" />
   </ItemGroup>
 

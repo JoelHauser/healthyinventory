@@ -27,6 +27,60 @@ and after a resize, two frames late) plus the Fika and scav-raid readings below.
 the JoelHauser account; the work address left commits anonymous on GitHub);
 write commit messages and release notes to a file (UTF-8 without BOM) and use `-F` / `--notes-file`.
 
+## 1.1.0 (2026-12-10, uncommitted, not installed, not run in game)
+
+Joel's request: an F12 toggle, default off, that puts health where the gear slots are instead of
+the right column. That is the vanilla Health tab (UpdateEquipment's Health case shows
+_healthPanel in Left Panel and still shows _containers), so the setting "Show health in place of
+gear slots" just opens the own in-raid inventory on the Health tab: a prefix on
+`InventoryScreen.Show(..., EInventoryTab tab, ...)` (the overload Show(controller) calls) turns Gear
+into Health (Rules.OpenOnHealthTab: setting, RaidInventoryScreenController, no loot, Gear asked).
+The game's LastSelectedTab still overrides it afterwards. With the setting on, Rules.Decide
+returns HealthInGearArea, so the column never shows; turning it on ends a showing column at once.
+ScreenController is protected, so the prefix uses the controller ScreenShowPrefix captured.
+153 xunit tests and the Mono harness (now binds the new entry; 5 opening-tab checks) pass. The
+working tree also still holds the uncommitted hot-reload support (Joel: ignore it for now).
+
+Same day, Joel asked for a keybind, toggle or press-and-hold: "Health key" (KeyboardShortcut, default
+H) + "Health key mode" (Toggle/Hold). HealthKey.Poll from Plugin.Update, only while
+InventoryPatches.OwnRaidInventoryOpen (raid controller, no loot). It switches tabs the way a click
+does (`InventoryScreen._tabs` TabGroup.SelectTab on `_tabDictionary[Gear/Health]`). Toggle also writes
+the setting (before the switch, so the Gear postfix sees it); Hold doesn't, and goes back to Gear on
+release only if the press switched it (Rules.OnKey). Release read via BepInEx.UnityInput (no
+InputLegacyModule reference). 162 tests + harness pass.
+
+BackpackGunSlot (Joel: "when switching to the health menu the gunslot disappears"): its
+BackpackSlotBinding.FindEquipmentTab walks up from the ContainersPanel and takes the only active
+EquipmentTab or the only one. InventoryScreen/Items Panel/LeftSide/Left Panel holds two ("Gear Panel"
+27916 and "Gear Panel Template" 33287, read from level44 with UnityPy), both inactive on the Health
+tab, so it returns null and ON PACK vanishes; a vanilla-Health-tab bug of BGS, not ours.
+BackpackGunSlotCompat: soft BepInDependency on com.20fpsguy.backpackgunslot, postfix on that method
+when it returns null -> the ItemsPanel's `_equipmentPanel`. Template slot sizes are fixed in the
+prefab (On Back 310x125, Holster 125x125), so an un-laid-out gear panel still clones right. Harness
+loads the installed BGS DLL (HI_BGS_DLL from run-harness) and checks the postfix lands.
+
+First key test: H blanked the inventory. A direct TabGroup.SelectTab skips the deselect a click
+does (SelectionChangedHandler -> await TryHide -> SelectTab); the Gear and Health tabs share one
+ItemsPanel, whose Show disposes its UI and returns early if the panel is already active. Fixed:
+InventoryPatches.SwitchLikeAClick does the same steps; HealthKey ignores presses while
+`_isChangingSelection` (Hold release mid-switch is replayed after).
+
+Then Joel (same evening): switching was not smooth (special slots flash, things garble, tab bar
+"warps": every tab switch closes and rebuilds ItemsPanel, and TabGroup.SelectTab reorders the tab
+siblings); drop the "Show health in place of gear slots" option; the key must do nothing while the
+column ("Show health beside gear in raid") is on; temperature out of the gear strip; play the tab
+click sound on toggle. Rebuilt as InPlaceHealth: no tab switch at all. On the own raid Gear tab
+(Rules.OwnRaidGearTab) the UpdateEquipment postfix calls Track (hides the gear strip's
+`_healthParametersPanel._temperature` with a CanvasGroup; undo registered with ItemsPanel.AddDisposable).
+The key Enter()s: `_healthPanel.Show` in Left Panel (where the Health tab shows it) while
+`_equipmentPanel` and the gear strip fade to alpha 0 without raycasts; Exit() closes it and restores.
+CanvasGroups are kept, never destroyed (Destroy lands end of frame; re-hide in the same frame would
+lose it). Toggle remembers per session (InPlaceHealth.Remembered, Rules.OpenInPlace); Hold opens on
+gear. Sound = GUISounds.PlayUISound(EUISoundType.ButtonClick), what the tabs' ButtonFeedback plays.
+The tab-prefix, SwitchLikeAClick and Switching are gone; four patches again. Harness shells now get
+a UIParent (UIElement.UI is a field initializer; an exception in the postfix kills the embedded mono).
+BackpackGunSlotCompat kept: it fixes ON PACK on the real Health tab.
+
 ## First in-game runs (2026-11-10, 3440x1440, Joel's home machine, H:\SPT4.1.X)
 
 - 0.1.2: column correct place, but the inventory was widened by UIScale Reloaded
@@ -183,3 +237,13 @@ path_id 22872; 23290 is the Scavenger screen's.
 - Any exception in the postfix turns the feature off for the session and restores vanilla.
 - GUID `com.mybutthasarash.healthyinventory`, as the sibling repos.
 - Don't call it 1.0 before a live run.
+
+## SPT 5.0 branch: 2.1.0 (2026-12-10)
+
+Merged main's 1.1.0 (ce856de) into spt-5.0: Health key + InPlaceHealth, temperature out of the gear
+strip, BackpackGunSlotCompat (inert unless a BGS build for 5.0 is installed). 5.0 differences: key
+polled from PluginRunner.Update; KeyboardShortcut needs
+BepInEx\plugins\sptushonka\ConfigurationManager\BepInEx.KeyboardShortcut.dll (CS0618 obsolete
+warning as in ACCESSGRANTED); field access direct (`__instance._health`), not FieldRef; no
+HotReloadTeardown (no ScriptEngine on IL2CPP). 161 tests pass with SPT5_PATH=H:\SPT5.X.
+

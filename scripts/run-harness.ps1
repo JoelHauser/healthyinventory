@@ -34,6 +34,8 @@ Copy-Item (Join-Path $hbin 'PatchHarness.exe') $asm -Force
 
 # Through cmd: the mono runtime writes harmless "out of sync" / "cant resolve internal call" lines
 # to stderr, which Windows PowerShell 5.1 would turn into a terminating error here.
+# BackpackGunSlot compatibility check runs against the installed mod if there is one.
+$env:HI_BGS_DLL = Join-Path $SPTPath 'BepInEx\plugins\BackpackGunSlot\BackpackGunSlot.dll'
 $log = Join-Path $Work 'harness-output.txt'
 $cmdline = '"{0}" "{1}" "{2}" "{3}" "{4}" "{5}" > "{6}" 2>&1' -f (Join-Path $mhost 'MonoHost.exe'), (Join-Path $Mono 'EmbedRuntime'), (Join-Path $Mono 'etc'), $asm, (Join-Path $asm 'PatchHarness.exe'), $Work, $log
 cmd /c "`"$cmdline`""

@@ -54,6 +54,7 @@ internal static class Program
         Plugin.Log = BepInEx.Logging.Logger.CreateLogSource("HealthyInventory");
         var cfg = new ConfigFile(Path.Combine(work, "harness.cfg"), true);
         Plugin.Enabled = cfg.Bind("1", "Enabled", true);
+        Plugin.HealthKeyMode = cfg.Bind("1", "HealthKeyMode", KeyMode.Toggle);
         Plugin.ColumnFrame = cfg.Bind("2", "Frame", true);
         Plugin.VerboseLog = cfg.Bind("3", "Verbose", true);
 
@@ -65,9 +66,27 @@ internal static class Program
         CheckPatched(AccessTools.DeclaredMethod(typeof(InventoryScreen), "Close", Type.EmptyTypes), prefixes: 0, postfixes: 1);
         CheckPatched(AccessTools.DeclaredMethod(typeof(ItemsPanel), "UpdateEquipment"), prefixes: 1, postfixes: 1);
 
+        // BackpackGunSlot compatibility, against the installed DLL when run-harness finds one.
+        string bgs = Environment.GetEnvironmentVariable("HI_BGS_DLL");
+        if (!string.IsNullOrEmpty(bgs) && File.Exists(bgs))
+        {
+            Assembly.LoadFrom(bgs);
+            Check("BackpackGunSlot compatibility applies", () => BackpackGunSlotCompat.Apply(harmony));
+            Type binding = AccessTools.TypeByName("BackpackGunSlot.BackpackSlotBinding");
+            Report("BackpackGunSlot binding type found", binding != null, bgs);
+            if (binding != null)
+                CheckPatched(AccessTools.DeclaredMethod(binding, "FindEquipmentTab"), prefixes: 0, postfixes: 1);
+        }
+        else Console.WriteLine("  (no BackpackGunSlot DLL given; compatibility check skipped)");
+
         // ------------------------------------------------------------ shells of the real types
         var items = Shell<ItemsPanel>();
         var otherItems = Shell<ItemsPanel>();   // a different screen's ItemsPanel (Scav, insurance...)
+        // Shells skip constructors; UIElement's UI (UIParent) is a field initializer that
+        // AddDisposable needs (InPlaceHealth.Track registers its undo there).
+        FieldInfo uiField = AccessTools.Field(typeof(UIElement), "UI");
+        uiField.SetValue(items, Activator.CreateInstance(uiField.FieldType, true));
+        uiField.SetValue(otherItems, Activator.CreateInstance(uiField.FieldType, true));
         var screen = Shell<InventoryScreen>();
         screen._itemsPanel = items;
         var loot = (CompoundItem)Shell(ConcreteSubclass(typeof(CompoundItem)));

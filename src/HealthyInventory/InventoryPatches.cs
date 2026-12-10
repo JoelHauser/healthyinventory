@@ -61,6 +61,7 @@ namespace HealthyInventory
             // ItemsPanel.Close has already run through CloseAction and handed the panel back;
             // this is the backstop for any path that skips it.
             HealthColumn.EndFor(__instance._itemsPanel);
+            InPlaceHealth.UntrackFor(__instance._itemsPanel);
             _screen = null;
             _controller = null;
         }
@@ -70,6 +71,7 @@ namespace HealthyInventory
             try
             {
                 HealthColumn.EndFor(__instance);
+                InPlaceHealth.UntrackFor(__instance);
             }
             catch (Exception e)
             {
@@ -97,6 +99,18 @@ namespace HealthyInventory
                     Plugin.Logger.LogInfo($"Inventory panel shown ({_controller?.GetType().Name ?? "no controller"}, " +
                                        $"{__instance._currentTab} tab): {Describe(d)}");
 
+                // The own in-raid inventory on its Gear tab, column or not: the health key's scope,
+                // and the gear strip's temperature row is hidden (it shows with the health stats).
+                if (Rules.OwnRaidGearTab(facts))
+                {
+                    InPlaceHealth.Track(__instance, __instance._health, __instance._inventory, __instance._skills);
+                    if (Rules.OpenInPlace(Plugin.Enabled.Value, Plugin.HealthKeyMode.Value, InPlaceHealth.Remembered))
+                    {
+                        InPlaceHealth.Enter();
+                        if (Plugin.VerboseLog.Value) Plugin.Logger.LogInfo("Health shown in place of the gear slots (as last left).");
+                    }
+                }
+
                 if (d != Decision.Combine) return;
 
                 HealthColumn column = HealthColumn.For(__instance);
@@ -112,6 +126,7 @@ namespace HealthyInventory
                 _brokenThisSession = true;
                 Plugin.Logger.LogError($"Combined layout failed and is off until restart; the inventory stays vanilla. {e}");
                 try { HealthColumn.EndFor(__instance); } catch { /* already logged */ }
+                try { InPlaceHealth.UntrackFor(__instance); } catch { /* already logged */ }
             }
         }
 
