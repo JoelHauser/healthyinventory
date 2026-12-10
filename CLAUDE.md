@@ -8,14 +8,25 @@ was taken.
 
 ## State
 
-0.1.0 built 2026-11-10 on the work machine against a mirror (below). 0.1.2-0.1.4 run in game on
-2026-11-10 (see "First in-game runs"); 0.1.5 run in game the same day and released as **1.0.0**
-(GitHub release `v1.0.0`, code identical to 0.1.5 but the version) once Joel called it tested.
-Fika and CutContent were never run with it; the README says so.
-Verified outside the game: 0-warning build, 113 xunit tests (138 from 0.1.2) (decision table, prefab geometry at 14
-screen sizes, metadata of the patched assembly), and tools/PatchHarness in the game's own mono
-runtime (all four patches apply with BepInEx's Harmony 2.9; decision glue on real controller types
-for every screen kind). Next step: Joel runs docs/TEST-PLAN.md.
+**Current (2026-12-10):** **1.1.0** is the Latest GitHub release (tag `v1.1.0`, commit ce856de,
+zip `releases/HealthyInventory-1.1.0.zip`), installed in H:\SPT4.1.X (zip DLL = installed, bd73fac2)
+and confirmed in game by Joel ("works perfect"). It adds the health key (H, Toggle/Hold; only while
+the column setting is off) showing health in place of the gear slots (InPlaceHealth), temperature
+moved out of the gear strip, the BackpackGunSlot ON PACK fix and hot-reload support. Release notes
+credit "the Duck himself" (https://sp-mod.com/user/2059/hj). README rewritten for the key (cf67bf8).
+Not on the Forge. Fika and CutContent still never run with it; the README says so.
+
+**SPT 5.0:** branch `spt-5.0`, worktree H:\SPTMods\_spt5\HealthyInventory: 2.0.0 = IL2CPP port of
+1.0.0 (52f3eea), 2.1.0 = 1.1.0 merged in (4e56957). Installed in H:\SPT5.X (256186d5, 2.0.0 backed
+up in BepInEx\plugin-backups), not yet run with the key. No 5.0 release yet. The 5.0 differences are
+in that branch's CLAUDE.md.
+
+Home machine builds: `scripts\pack.ps1 -SPTPath H:\SPT4.1.X` (161 tests) and
+`scripts\run-harness.ps1 -SPTPath H:\SPT4.1.X -Mono H:\SPT4.1.X\MonoBleedingEdge -Work <empty dir>`;
+C:\HUH below is the other machine. Install only when Joel says so and EFT + server are closed.
+
+History: 0.1.0 built 2026-11-10 on the work machine against a mirror (below); 0.1.2-0.1.5 run in
+game the same day (see "First in-game runs"); 0.1.5 released as **1.0.0**.
 
 Repo https://github.com/JoelHauser/healthyinventory.git (public), `main`. 0.1.0, 0.1.1 and 0.1.2 are
 GitHub **pre-releases** (tags `v0.1.0`..`v0.1.2`) with their zips. 0.1.1 = two robustness fixes in
@@ -27,7 +38,7 @@ and after a resize, two frames late) plus the Fika and scav-raid readings below.
 the JoelHauser account; the work address left commits anonymous on GitHub);
 write commit messages and release notes to a file (UTF-8 without BOM) and use `-F` / `--notes-file`.
 
-## 1.1.0 (2026-12-10, uncommitted, not installed, not run in game)
+## 1.1.0 history (2026-12-10; released, see State)
 
 Joel's request: an F12 toggle, default off, that puts health where the gear slots are instead of
 the right column. That is the vanilla Health tab (UpdateEquipment's Health case shows
