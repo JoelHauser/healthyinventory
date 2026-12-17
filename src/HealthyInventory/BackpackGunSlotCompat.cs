@@ -36,7 +36,7 @@ namespace HealthyInventory
                                       "its ON PACK slot may not show on the Health tab.");
                 return;
             }
-            harmony.Patch(find, postfix: new HarmonyMethod(typeof(BackpackGunSlotCompat), nameof(FindEquipmentTabPostfix)));
+            new FindEquipmentTabPatch(find).Enable();
             Plugin.Logger.LogInfo("BackpackGunSlot found: its ON PACK slot will also show on the Health tab.");
         }
 
@@ -60,6 +60,17 @@ namespace HealthyInventory
             {
                 Plugin.Logger.LogError($"BackpackGunSlot gear-panel lookup failed; leaving its result alone. {e}");
             }
+        }
+
+        /// <summary>SPT 5: ModulePatch, one instance per target; forwards to the method that always did this.</summary>
+        private sealed class FindEquipmentTabPatch : HealthyInventoryTargetPatch
+        {
+            internal FindEquipmentTabPatch(System.Reflection.MethodBase target) : base(target)
+            {
+            }
+
+            [SPTushonka.Reflection.Patching.PatchPostfix]
+            private static void Postfix(object __instance, ref EquipmentTab __result) => FindEquipmentTabPostfix(__instance, ref __result);
         }
     }
 }

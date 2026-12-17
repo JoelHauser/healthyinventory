@@ -39,11 +39,9 @@ namespace HealthyInventory
             MethodInfo update = Require(AccessTools.DeclaredMethod(typeof(ItemsPanel), nameof(ItemsPanel.UpdateEquipment)),
                 "ItemsPanel.UpdateEquipment");
 
-            harmony.Patch(show, prefix: new HarmonyMethod(typeof(InventoryPatches), nameof(ScreenShowPrefix)));
-            harmony.Patch(close, postfix: new HarmonyMethod(typeof(InventoryPatches), nameof(ScreenClosePostfix)));
-            harmony.Patch(update,
-                prefix: new HarmonyMethod(typeof(InventoryPatches), nameof(UpdateEquipmentPrefix)),
-                postfix: new HarmonyMethod(typeof(InventoryPatches), nameof(UpdateEquipmentPostfix)));
+            new ScreenShowPatch(show).Enable();
+            new ScreenClosePatch(close).Enable();
+            new UpdateEquipmentPatch(update).Enable();
         }
 
         private static MethodInfo Require(MethodInfo m, string what) =>
@@ -141,6 +139,42 @@ namespace HealthyInventory
                 case Decision.HealthTab: return "vanilla layout (Health tab).";
                 default: return "vanilla layout (" + d + ").";
             }
+        }
+
+        /// <summary>SPT 5: ModulePatch, one instance per target; forwards to the method that always did this.</summary>
+        private sealed class ScreenShowPatch : HealthyInventoryTargetPatch
+        {
+            internal ScreenShowPatch(System.Reflection.MethodBase target) : base(target)
+            {
+            }
+
+            [SPTushonka.Reflection.Patching.PatchPrefix]
+            private static void Prefix(InventoryScreen __instance, InventoryScreen.InventoryScreenController controller) => ScreenShowPrefix(__instance, controller);
+        }
+
+        /// <summary>SPT 5: ModulePatch, one instance per target; forwards to the method that always did this.</summary>
+        private sealed class ScreenClosePatch : HealthyInventoryTargetPatch
+        {
+            internal ScreenClosePatch(System.Reflection.MethodBase target) : base(target)
+            {
+            }
+
+            [SPTushonka.Reflection.Patching.PatchPostfix]
+            private static void Postfix(InventoryScreen __instance) => ScreenClosePostfix(__instance);
+        }
+
+        /// <summary>SPT 5: ModulePatch, one instance per target; forwards to the method that always did this.</summary>
+        private sealed class UpdateEquipmentPatch : HealthyInventoryTargetPatch
+        {
+            internal UpdateEquipmentPatch(System.Reflection.MethodBase target) : base(target)
+            {
+            }
+
+            [SPTushonka.Reflection.Patching.PatchPrefix]
+            private static void Prefix(ItemsPanel __instance) => UpdateEquipmentPrefix(__instance);
+
+            [SPTushonka.Reflection.Patching.PatchPostfix]
+            private static void Postfix(ItemsPanel __instance, bool inRaid) => UpdateEquipmentPostfix(__instance, inRaid);
         }
     }
 }
