@@ -22,16 +22,17 @@ HP or what's bleeding.
 
 - **The full picture at a glance:** every body part's HP, bleeds, fractures and other effects,
   plus temperature, blood pressure, toxicity and radiation.
-- **Temperature with the health stats.** In a raid, temperature leaves the strip under your gear
-  and shows with the rest of your health stats.
+- **Temperature with the health stats.** Temperature leaves the strip under your gear, in raid and
+  out, and shows only with the rest of your health stats, coloured by how warm you are: blue when
+  cold, white when normal, then yellow, orange and red as it rises.
 - **No duplicates.** Overall HP, hydration and energy already show in the gear column's bottom
   strip, so the health column leaves them out.
 - **It's the game's own panel, not a copy.** Numbers, icons, tooltips and drag-and-drop treatment
   work just as they do on the Health tab, and mods that add to the Health panel show up here too.
 - **Looting is unchanged.** Searching a body, a container or a loose bag gives you the normal
   looting layout with its full loot space.
-- **Raids only.** The stash, hideout, traders and every other out-of-raid screen stay vanilla, and
-  the Health tab works as it always has.
+- **Raids only.** Apart from the temperature moving off the gear strip, the stash, hideout, traders
+  and every other out-of-raid screen stay vanilla, and the Health tab works as it always has.
 
 ## Install
 
@@ -50,6 +51,7 @@ Open the in-game configuration manager with **F12**.
 | Health key | H | Only while *Show health beside gear in raid* is off: with your inventory open in a raid, shows your health in place of your gear slots, or your gear slots again. |
 | Health key mode | Toggle | **Toggle:** each press switches, and the inventory opens the same way next time. **Hold:** health shows while you hold the key; let go for your gear slots. |
 | Column background and frame | On | Gives the health column the same background, bottom strip and border as the gear column. |
+| Colour the temperature | On | Colours your temperature by how warm you are: blue when cold, white when normal (about 36.6), yellow, orange, then red as it rises. |
 | Log layout decisions | On | Writes a short line to `BepInEx/LogOutput.log` on each open, for troubleshooting. |
 
 ## Compatibility

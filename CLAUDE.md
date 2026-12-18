@@ -8,6 +8,15 @@ was taken.
 
 ## State
 
+**Current (2026-12-18):** **1.1.1** is the Latest GitHub release (tag `v1.1.1`). Temperature.cs: the
+gear strip's temperature row (ItemsPanel._healthParametersPanel._temperature) is hidden on every Gear
+tab, in raid and out (Joel saw it on the gear screen; 1.1.0 hid it only in the own raid inventory),
+with a CanvasGroup undone by an ItemsPanel disposable. Every temperature row left showing (Health tab,
+in place, column) is coloured by Rules.TemperatureBandOf: postfixes on HealthParameterPanel
+SetParameterValue and SetWarningColor, row identified as its HealthParametersPanel's `_temperature`,
+value read from `_cachedCurrentValue`. F12 "Colour the temperature" (default on). 172 tests + harness
+(checks both postfixes) pass. Not yet run in game when released (Joel's call).
+
 **Current (2026-12-10):** **1.1.0** is the Latest GitHub release (tag `v1.1.0`, commit ce856de,
 zip `releases/HealthyInventory-1.1.0.zip`), installed in H:\SPT4.1.X (zip DLL = installed, bd73fac2)
 and confirmed in game by Joel ("works perfect"). It adds the health key (H, Toggle/Hold; only while

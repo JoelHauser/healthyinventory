@@ -91,6 +91,16 @@ namespace HealthyInventory
 
         private static void UpdateEquipmentPostfix(ItemsPanel __instance, bool inRaid)
         {
+            // Any Gear tab, in raid or out: the gear strip shows no temperature (it is with the health stats).
+            try
+            {
+                if (_currentTab(__instance) == ItemsPanel.EItemsTab.Gear) Temperature.HideInGearStrip(__instance);
+            }
+            catch (Exception e)
+            {
+                Plugin.Log.LogError($"Hiding the gear strip's temperature failed: {e}");
+            }
+
             if (_brokenThisSession) return;
             try
             {
@@ -109,8 +119,7 @@ namespace HealthyInventory
                     Plugin.Log.LogInfo($"Inventory panel shown ({_controller?.GetType().Name ?? "no controller"}, " +
                                        $"{_currentTab(__instance)} tab): {Describe(d)}");
 
-                // The own in-raid inventory on its Gear tab, column or not: the health key's scope,
-                // and the gear strip's temperature row is hidden (it shows with the health stats).
+                // The own in-raid inventory on its Gear tab, column or not: the health key's scope.
                 if (Rules.OwnRaidGearTab(facts))
                 {
                     InPlaceHealth.Track(__instance, _health(__instance), _inventory(__instance), _skills(__instance));

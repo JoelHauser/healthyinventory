@@ -16,13 +16,14 @@ namespace HealthyInventory
         public const string PluginName = "Healthy Inventory";
 
         // Must match the csproj <Version>; scripts\pack.ps1 refuses to pack if they differ.
-        public const string PluginVersion = "1.1.0";
+        public const string PluginVersion = "1.1.1";
 
         internal static ManualLogSource Log;
         internal static ConfigEntry<bool> Enabled;
         internal static ConfigEntry<KeyboardShortcut> HealthKeybind;
         internal static ConfigEntry<KeyMode> HealthKeyMode;
         internal static ConfigEntry<bool> ColumnFrame;
+        internal static ConfigEntry<bool> TemperatureColours;
         internal static ConfigEntry<bool> VerboseLog;
 
         private Harmony _harmony;
@@ -46,6 +47,9 @@ namespace HealthyInventory
                 "Hold: health shows in place of gear slots while you hold the key, and your gear slots come back when you let go.");
             ColumnFrame = Config.Bind("2. Look", "Column background and frame", true,
                 "Draw the gear column's own background, bottom strip and border behind the health column.");
+            TemperatureColours = Config.Bind("2. Look", "Colour the temperature", true,
+                "Colour your body temperature by how warm it is: blue when cold, white when normal (about 36.6), " +
+                "yellow, orange, then red as it rises. Changes show within a second.");
             VerboseLog = Config.Bind("3. Diagnostics", "Log layout decisions", true,
                 "Write one line to BepInEx\\LogOutput.log each time the inventory panel opens, saying which layout was used and why, " +
                 "with open/close counts and effect handler counts for checking that nothing accumulates.");
@@ -65,6 +69,14 @@ namespace HealthyInventory
             try
             {
                 InventoryPatches.Apply(_harmony);
+                try
+                {
+                    Temperature.Apply(_harmony);
+                }
+                catch (Exception e)
+                {
+                    Log.LogWarning($"Temperature colours could not be applied; the temperature keeps its usual colour. {e}");
+                }
                 try
                 {
                     BackpackGunSlotCompat.Apply(_harmony);

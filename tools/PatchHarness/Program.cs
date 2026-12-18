@@ -56,6 +56,7 @@ internal static class Program
         Plugin.Enabled = cfg.Bind("1", "Enabled", true);
         Plugin.HealthKeyMode = cfg.Bind("1", "HealthKeyMode", KeyMode.Toggle);
         Plugin.ColumnFrame = cfg.Bind("2", "Frame", true);
+        Plugin.TemperatureColours = cfg.Bind("2", "TemperatureColours", true);
         Plugin.VerboseLog = cfg.Bind("3", "Verbose", true);
 
         // ------------------------------------------------------------ patches apply
@@ -65,6 +66,13 @@ internal static class Program
         CheckPatched(AccessTools.DeclaredMethod(typeof(InventoryScreen), "Show", new[] { typeof(InventoryScreen.InventoryScreenController) }), prefixes: 1, postfixes: 0);
         CheckPatched(AccessTools.DeclaredMethod(typeof(InventoryScreen), "Close", Type.EmptyTypes), prefixes: 0, postfixes: 1);
         CheckPatched(AccessTools.DeclaredMethod(typeof(ItemsPanel), "UpdateEquipment"), prefixes: 1, postfixes: 1);
+
+        // Temperature colours: both places the game colours a parameter row, and the fields read.
+        if (Check("temperature patches apply", () => Temperature.Apply(harmony)))
+        {
+            CheckPatched(AccessTools.DeclaredMethod(typeof(EFT.UI.Health.HealthParameterPanel), "SetParameterValue"), prefixes: 0, postfixes: 1);
+            CheckPatched(AccessTools.DeclaredMethod(typeof(EFT.UI.Health.HealthParameterPanel), "SetWarningColor"), prefixes: 0, postfixes: 1);
+        }
 
         // BackpackGunSlot compatibility, against the installed DLL when run-harness finds one.
         string bgs = Environment.GetEnvironmentVariable("HI_BGS_DLL");

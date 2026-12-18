@@ -15,9 +15,6 @@ namespace HealthyInventory
     /// re-laid out: the containers, special slots and tab bar never change, which is why it doesn't
     /// flash the way switching tabs did (each tab switch closes and rebuilds the whole ItemsPanel).
     ///
-    /// Also hides the gear strip's temperature row on the Gear tab (Joel, 2026-12-10: temperature
-    /// belongs with the health stats; the health panel and column show it).
-    ///
     /// Everything is undone by a disposable on ItemsPanel, so Tab, Esc, a tab change, death and
     /// raid end put it back with no polling.
     /// </summary>
@@ -30,7 +27,6 @@ namespace HealthyInventory
         private static bool _on;
         private static readonly Fade GearFade = new Fade();
         private static readonly Fade StripFade = new Fade();
-        private static readonly Fade TemperatureFade = new Fade();
 
         /// <summary>Toggle mode's choice, kept for the next open this session.</summary>
         internal static bool Remembered;
@@ -48,8 +44,6 @@ namespace HealthyInventory
             _inventory = inventory;
             _skills = skills;
             items.AddDisposable(Untrack);
-            var strip = items._healthParametersPanel;
-            if (strip != null && strip._temperature != null) TemperatureFade.Hide(strip._temperature.gameObject);
         }
 
         internal static void UntrackFor(ItemsPanel items)
@@ -63,7 +57,6 @@ namespace HealthyInventory
             try { Exit(); }
             finally
             {
-                TemperatureFade.Restore();
                 _items = null;
                 _health = null;
                 _inventory = null;

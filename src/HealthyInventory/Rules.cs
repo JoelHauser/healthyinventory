@@ -53,6 +53,17 @@ namespace HealthyInventory
         ShowGear,
     }
 
+    /// <summary>How warm the body temperature reads, for its colour.</summary>
+    public enum TemperatureBand
+    {
+        Cold,
+        Cool,
+        Normal,
+        Warm,
+        Hot,
+        Fever,
+    }
+
     /// <summary>A rectangle as min/max edges, in one shared space.</summary>
     public struct Box
     {
@@ -191,6 +202,20 @@ namespace HealthyInventory
         public static bool Overlaps(Box a, Box b, float tolerance) =>
             Math.Min(a.XMax, b.XMax) - Math.Max(a.XMin, b.XMin) > tolerance &&
             Math.Min(a.YMax, b.YMax) - Math.Max(a.YMin, b.YMin) > tolerance;
+
+        /// <summary>
+        /// The colour band of a body temperature in degrees C. EFT sits at 36.6 and moves little, so
+        /// the normal band is narrow and a few tenths either way already show.
+        /// </summary>
+        public static TemperatureBand TemperatureBandOf(float celsius)
+        {
+            if (celsius < 35.0f) return TemperatureBand.Cold;
+            if (celsius < 36.2f) return TemperatureBand.Cool;
+            if (celsius < 37.2f) return TemperatureBand.Normal;
+            if (celsius < 38.0f) return TemperatureBand.Warm;
+            if (celsius < 39.0f) return TemperatureBand.Hot;
+            return TemperatureBand.Fever;
+        }
 
         private static float Clamp(float v, float lo, float hi) => v < lo ? lo : (v > hi ? hi : v);
     }
