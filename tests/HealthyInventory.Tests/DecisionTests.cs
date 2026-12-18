@@ -151,4 +151,21 @@ public class DecisionTests
     {
         Assert.Equal(expected, Rules.OnKey(mode, pressed, released, onHealth, holding));
     }
+
+    [Theory]
+    [InlineData(30.0f, TemperatureBand.Cold)]
+    [InlineData(34.9f, TemperatureBand.Cold)]
+    [InlineData(35.0f, TemperatureBand.Cool)]
+    [InlineData(36.1f, TemperatureBand.Cool)]
+    [InlineData(36.2f, TemperatureBand.Normal)]
+    [InlineData(36.6f, TemperatureBand.Normal)]   // EFT's resting temperature
+    [InlineData(37.0f, TemperatureBand.Normal)]
+    [InlineData(37.2f, TemperatureBand.Warm)]
+    [InlineData(38.0f, TemperatureBand.Hot)]
+    [InlineData(39.0f, TemperatureBand.Fever)]
+    [InlineData(42.0f, TemperatureBand.Fever)]
+    public void TemperatureBands(float celsius, TemperatureBand expected)
+    {
+        Assert.Equal(expected, Rules.TemperatureBandOf(celsius));
+    }
 }
